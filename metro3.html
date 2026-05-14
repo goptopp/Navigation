@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ущербинское метро — Навигатор</title>
+    <style>
+        @font-face {
+            font-family: 'Evolenta';
+            src: url('ofont.ru Evolenta.ttf') format('truetype');
+            font-weight: bold;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'DURIK';
+            src: url('ДУРИК.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        body {
+            font-family: 'Evolenta', 'Arial', sans-serif;
+            background: #121212;
+            color: #ddd;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            width: 100%;
+            background: #ad061a;
+            text-align: center;
+            padding: 20px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .header h1 {
+            font-family: 'DURIK', 'Calibri', sans-serif;
+            font-weight: bold;
+            color: #f2c60b;
+            margin: 0;
+            font-size: 2.8em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .header p {
+            font-family: 'DURIK', 'Calibri', sans-serif;
+            font-weight: bold;
+            color: #f2c60b;
+            margin: 5px 0 0;
+            font-size: 1.8em;
+            letter-spacing: 1px;
+        }
+
+        .footer {
+            margin-top: auto;
+            padding: 15px 20px;
+            color: #999;
+            font-size: 12px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 0 10px;
+        }
+
+        .map-panel {
+            background: #1e1e1e;
+            border-radius: 24px;
+            padding: 15px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        svg {
+            background: #12362B;
+            border-radius: 16px;
+            display: block;
+            width: 600px;
+            height: 600px;
+            cursor: grab;
+        }
+        svg:active {
+            cursor: grabbing;
+        }
+
+        .station-circle {
+            fill: #ffffff;
+            stroke: #000000;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: stroke 0.2s, stroke-width 0.2s;
+        }
+        .station-circle:hover {
+            stroke: #ffffff;
+            stroke-width: 3;
+        }
+
+        .station-label {
+            font-family: 'Evolenta', 'Arial', sans-serif;
+            font-weight: bold;
+            font-size: 12px;
+            fill: #ffffff;
+            pointer-events: none;
+            dominant-baseline: middle;
+            text-shadow: 0 0 3px black;
+        }
+
+        /* Квадратная панель сброса 70x70 */
+        .reset-panel {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            padding: 5px 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            color: white;
+            font-family: 'Evolenta', 'Arial', sans-serif;
+            font-size: 8px;
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            user-select: none;
+        }
+
+        .reset-header {
+            text-align: center;
+            font-weight: bold;
+            font-size: 9px;
+            margin-bottom: 1px;
+            letter-spacing: 0.2px;
+        }
+
+        .reset-action {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 2px 2px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: bold;
+            font-size: 8px;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reset-action:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .controls {
+            background: #1e1e1e;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 250px;
+            max-height: 500px;
+            color: #ddd;
+        }
+
+        select, button {
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 2px solid #555;
+            font-family: 'Evolenta', 'Arial', sans-serif;
+            font-size: 14px;
+            background: #2a2a2a;
+            color: #eee;
+            cursor: pointer;
+            transition: border 0.2s;
+        }
+        select:hover, button:hover {
+            border-color: #888;
+        }
+
+        button {
+            background: #ad061a;
+            color: #f2c60b;
+            font-weight: bold;
+            border: none;
+            letter-spacing: 1px;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #c9142a;
+        }
+
+        .result {
+            margin-top: 10px;
+            background: #2a2a2a;
+            border-radius: 16px;
+            padding: 15px;
+            color: #ddd;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .result strong {
+            color: #fff;
+        }
+        .instruction {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 20;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Навигатор</h1>
+        <p>Ущербинское Метро</p>
+    </div>
+    <div class="container">
+        <div class="map-panel" id="mapPanel">
+            <svg id="map" viewBox="0 0 600 600"></svg>
+            <div class="reset-panel" id="resetPanel">
+                <div class="reset-header">Сбросить:</div>
+                <div class="reset-action" id="resetZoom">📐 Охват</div>
+                <div class="reset-action" id="resetRoute">📍 Маршрут</div>
+            </div>
+            <div class="tooltip" id="tooltip"></div>
+        </div>
+        <div class="controls">
+            <label>Начальная станция:</label>
+            <select id="startSelect"></select>
+            <label>Конечная станция:</label>
+            <select id="endSelect"></select>
+            <button onclick="buildRoute()">🔍 Построить маршрут</button>
+            <div class="instruction">💡 Клик по станции выбирает начальную/конечную. Колёсико — зум, перетаскивание — перемещение</div>
+            <div id="routeOutput" class="result"></div>
+        </div>
+    </div>
+    <div class="footer">Ущербино, Ущербинская Агломерация, ГУП "УщМетро" ©, 2026</div>
+
+    <script>
+        // ================== СТАНЦИИ (ИСПРАВЛЕННЫЕ КООРДИНАТЫ) ==================
+        const nodes = [
+            // Линия 1 (красная)
+            { id: 'Epsill', name: 'Эпсилл', line: 1, x: 267, y: 485, lx: 16, ly: 6 },
+            { id: 'Ochagovsk', name: 'Очаговск-КП', line: 1, x: 129, y: 485, lx: -35, ly: 20 },
+            { id: 'Kimova', name: 'Кимова', line: 1, x: 129, y: 355, lx: -62, ly: 0 },
+            { id: 'Laborantskaya', name: 'Лаборантская', line: 1, x: 129, y: 250, lx: -82, ly: -10 },
+            { id: 'Pustynnoe_1', name: 'Пустынное', line: 1, x: 379, y: 250, lx: 12, ly: -12 },
+            { id: 'End', name: 'Энд', line: 1, x: 540, y: 250, lx: 12, ly: -12 },
+
+            // Линия 2 (зелёная) – Пенен вертикально под Пустынным
+            { id: 'Tropiko_2', name: 'Тропико', line: 2, x: 400, y: 485, lx: 12, ly: 12 },
+            { id: 'Bobovo', name: 'Бобово', line: 2, x: 410, y: 420, lx: 12, ly: -12 },
+            { id: 'Ryzhegorsk', name: 'Рыжегорск', line: 2, x: 430, y: 330, lx: 12, ly: 15 },
+            { id: 'Pustynnoe_2', name: 'Пустынное', line: 2, x: 379, y: 250, lx: -70, ly: 10 },
+            { id: 'Penen', name: 'Пенен', line: 2, x: 379, y: 90, lx: 12, ly: -12 },
+
+            // Линия 3 (синяя)
+            { id: 'Tropiko_3', name: 'Тропико', line: 3, x: 400, y: 485, lx: 12, ly: 12 },
+            { id: 'Aktown_3', name: 'Акттаун', line: 3, x: 390, y: 368, lx: -20, ly: -16 },
+            { id: 'Pustynnoe_3', name: 'Пустынное', line: 3, x: 379, y: 250, lx: 12, ly: 15 },
+
+            // Линия 4 (фиолетовая)
+            { id: 'Biblioteka', name: 'Библиотека им. Кима', line: 4, x: 186, y: 365, lx: -20, ly: -16 },
+            { id: 'GunHills', name: 'Гун-Хиллс', line: 4, x: 274, y: 366, lx: 12, ly: -6 },
+            { id: 'Krovlya', name: 'Кровля', line: 4, x: 274, y: 208, lx: -50, ly: -12 },
+            { id: 'BlednySad', name: 'Бледный сад', line: 4, x: 275, y: 30, lx: -80, ly: -14 },
+
+            // Линия 5 (небесно-голубая)
+            { id: 'Krempatiyskaya', name: 'Кремпатийская', line: 5, x: 212, y: 417, lx: 12, ly: 0 },
+            { id: 'PitStop', name: 'Пит-Стоп', line: 5, x: 212, y: 559, lx: -50, ly: 18 },
+            { id: 'DvoretsPytok', name: 'Дворец Пыток', line: 5, x: 354, y: 559, lx: 12, ly: 12 },
+
+            // Линия 7 (жёлтая)
+            { id: 'Ochagovsk_7', name: 'Очаговск-КП', line: 7, x: 129, y: 485, lx: -35, ly: 20 },
+            { id: 'Bobovo_7', name: 'Бобово', line: 7, x: 410, y: 420, lx: 12, ly: -12 },
+            { id: 'Fermomir', name: 'Фермомир', line: 7, x: 310, y: 390, lx: -40, ly: 0 },
+
+            // Кольцевая линия 6 – Хрущеево (не для выбора)
+            { id: 'Khrushchevo', name: 'Хрущеево', line: 6, x: 147, y: 420, lx: -70, ly: 0 }
+        ];
+
+        // ================== РЁБРА ==================
+        const edges = [
+            // Линия 1
+            { from: 'Epsill', to: 'Ochagovsk', time: 41, type: 'metro', line: 1 },
+            { from: 'Ochagovsk', to: 'Kimova', time: 52, type: 'metro', line: 1 },
+            { from: 'Kimova', to: 'Laborantskaya', time: 50, type: 'metro', line: 1 },
+            { from: 'Laborantskaya', to: 'Pustynnoe_1', time: 148, type: 'metro', line: 1 },
+            { from: 'Pustynnoe_1', to: 'End', time: 94, type: 'metro', line: 1 },
+            // Линия 2
+            { from: 'Tropiko_2', to: 'Bobovo', time: 29, type: 'metro', line: 2 },
+            { from: 'Bobovo', to: 'Ryzhegorsk', time: 43, type: 'metro', line: 2 },
+            { from: 'Ryzhegorsk', to: 'Pustynnoe_2', time: 80, type: 'metro', line: 2 },
+            { from: 'Pustynnoe_2', to: 'Penen', time: 138, type: 'metro', line: 2 },
+            // Линия 3
+            { from: 'Tropiko_3', to: 'Aktown_3', time: 38, type: 'metro', line: 3 },
+            { from: 'Aktown_3', to: 'Pustynnoe_3', time: 97, type: 'metro', line: 3 },
+            // Линия 4
+            { from: 'Biblioteka', to: 'GunHills', time: 51, type: 'metro', line: 4 },
+            { from: 'GunHills', to: 'Krovlya', time: 517, type: 'metro', line: 4 },
+            { from: 'Krovlya', to: 'BlednySad', time: 330, type: 'metro', line: 4 },
+            // Линия 5
+            { from: 'Krempatiyskaya', to: 'PitStop', time: 27, type: 'metro', line: 5 },
+            { from: 'PitStop', to: 'DvoretsPytok', time: 47, type: 'metro', line: 5 },
+            // Линия 7
+            { from: 'Ochagovsk_7', to: 'Bobovo_7', time: 141, type: 'metro', line: 7 },
+            { from: 'Bobovo_7', to: 'Fermomir', time: 41, type: 'metro', line: 7 },
+
+            // Пересадки внутри узлов
+            { from: 'Pustynnoe_1', to: 'Pustynnoe_2', time: 5, type: 'walk', line: 0 },
+            { from: 'Pustynnoe_1', to: 'Pustynnoe_3', time: 5, type: 'walk', line: 0 },
+            { from: 'Pustynnoe_2', to: 'Pustynnoe_3', time: 5, type: 'walk', line: 0 },
+            { from: 'Tropiko_2', to: 'Tropiko_3', time: 5, type: 'walk', line: 0 },
+            { from: 'Ochagovsk', to: 'Ochagovsk_7', time: 5, type: 'walk', line: 0 },
+            { from: 'Bobovo', to: 'Bobovo_7', time: 5, type: 'walk', line: 0 },
+
+            // Новые пешие переходы
+            { from: 'Fermomir', to: 'Aktown_3', time: 42, type: 'walk', line: 0 },
+            { from: 'Aktown_3', to: 'Bobovo', time: 48, type: 'walk', line: 0 },
+
+            // Старые пешие переходы
+            { from: 'Ochagovsk', to: 'Krempatiyskaya', time: 40, type: 'walk', line: 0 },
+            { from: 'Krempatiyskaya', to: 'Biblioteka', time: 39, type: 'walk', line: 0 },
+            { from: 'Biblioteka', to: 'Kimova', time: 20, type: 'walk', line: 0 }
+        ];
+
+        const reverseEdges = edges.map(e => ({ from: e.to, to: e.from, time: e.time, type: e.type, line: e.line }));
+        const allEdges = edges.concat(reverseEdges);
+
+        const lineColors = {
+            1: '#e63946',
+            2: '#1ba63d',
+            3: '#3f48cc',
+            4: '#8E24AA',
+            5: '#61c8da',
+            6: '#f4a646',
+            7: '#FDD835'
+        };
+
+        // ================== SVG ==================
+        const svg = document.getElementById('map');
+        const nodeMap = {};
+        nodes.forEach(n => nodeMap[n.id] = n);
+
+        const sceneGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        sceneGroup.setAttribute("id", "sceneGroup");
+        svg.appendChild(sceneGroup);
+
+        const metroGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        metroGroup.setAttribute("id", "metroGroup");
+        sceneGroup.appendChild(metroGroup);
+
+        const walkGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        walkGroup.setAttribute("id", "walkGroup");
+        sceneGroup.appendChild(walkGroup);
+
+        const highlightGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        highlightGroup.setAttribute("id", "highlightGroup");
+        sceneGroup.appendChild(highlightGroup);
+
+        const selectedWalkGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        selectedWalkGroup.setAttribute("id", "selectedWalkGroup");
+        sceneGroup.appendChild(selectedWalkGroup);
+
+        const selectedLinesGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        selectedLinesGroup.setAttribute("id", "selectedLinesGroup");
+        sceneGroup.appendChild(selectedLinesGroup);
+
+        const circlesGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        circlesGroup.setAttribute("id", "circlesGroup");
+        sceneGroup.appendChild(circlesGroup);
+
+        const labelsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        labelsGroup.setAttribute("id", "labelsGroup");
+        svg.appendChild(labelsGroup);
+
+        const stationElementMap = {};
+
+        function createLine(parent, x1, y1, x2, y2, stroke, width, dasharray = null, id = null) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", x1);
+            line.setAttribute("y1", y1);
+            line.setAttribute("x2", x2);
+            line.setAttribute("y2", y2);
+            line.setAttribute("stroke", stroke);
+            line.setAttribute("stroke-width", width);
+            line.setAttribute("stroke-linecap", "round");
+            if (dasharray) line.setAttribute("stroke-dasharray", dasharray);
+            if (id) line.setAttribute("id", id);
+            parent.appendChild(line);
+            return line;
+        }
+
+        // Кольцевая линия 6
+        const circleCenterX = 278, circleCenterY = 320, circleRadius = 165;
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        ring.setAttribute("cx", circleCenterX);
+        ring.setAttribute("cy", circleCenterY);
+        ring.setAttribute("r", circleRadius);
+        ring.setAttribute("stroke", lineColors[6]);
+        ring.setAttribute("stroke-width", "4");
+        ring.setAttribute("fill", "none");
+        ring.setAttribute("id", "line6_ring");
+        metroGroup.appendChild(ring);
+
+        const drawnMetro = new Set();
+        const metroEdges = [];
+        allEdges.forEach(e => {
+            if (e.type !== 'metro') return;
+            const pairId = [e.from, e.to].sort().join('-');
+            if (drawnMetro.has(pairId)) return;
+            drawnMetro.add(pairId);
+            metroEdges.push({ from: e.from, to: e.to, line: e.line, pairId });
+        });
+
+        const layerPriority = { 4: 0, 2: 1, 3: 2, 5: 3, 7: 4, 1: 5 };
+        metroEdges.sort((a, b) => (layerPriority[a.line] || 0) - (layerPriority[b.line] || 0));
+
+        metroEdges.forEach(({ from, to, line, pairId }) => {
+            const fromNode = nodeMap[from];
+            const toNode = nodeMap[to];
+            if (!fromNode || !toNode) return;
+            createLine(metroGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, lineColors[line] || '#ccc', 4, null, `metro_${pairId}`);
+        });
+
+        const drawnWalk = new Set();
+        allEdges.forEach(e => {
+            if (e.type !== 'walk') return;
+            const pairId = [e.from, e.to].sort().join('-');
+            if (drawnWalk.has(pairId)) return;
+            drawnWalk.add(pairId);
+            const fromNode = nodeMap[e.from];
+            const toNode = nodeMap[e.to];
+            if (!fromNode || !toNode) return;
+            createLine(walkGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, '#888888', 2, '6,4', `walk_${pairId}`);
+        });
+
+        nodes.forEach(node => {
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", node.x);
+            circle.setAttribute("cy", node.y);
+            circle.setAttribute("r", "7");
+            circle.setAttribute("fill", "#ffffff");
+            circle.setAttribute("stroke", "#000000");
+            circle.setAttribute("stroke-width", "2");
+            circle.setAttribute("class", "station-circle");
+            circle.setAttribute("data-node-id", node.id);
+            circle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (node.id === 'Khrushchevo') {
+                    showTooltip(e.clientX, e.clientY, 'Эта станция ещё строится');
+                } else {
+                    onStationClick(node.id);
+                }
+            });
+            circlesGroup.appendChild(circle);
+            stationElementMap[node.id] = circle;
+
+            if (node.id === 'Khrushchevo') {
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", node.x);
+                text.setAttribute("y", node.y + 1);
+                text.setAttribute("text-anchor", "middle");
+                text.setAttribute("dominant-baseline", "central");
+                text.setAttribute("font-size", "10");
+                text.setAttribute("font-weight", "bold");
+                text.setAttribute("fill", "#000");
+                text.textContent = "!";
+                circlesGroup.appendChild(text);
+            }
+        });
+
+        // Подписи
+        const nodeLabelMap = new Map();
+        const addedLabels = new Set();
+        nodes.forEach(node => {
+            if (addedLabels.has(node.name)) {
+                const existingLabel = [...nodeLabelMap.entries()].find(([, lbl]) => lbl.textContent === node.name)?.[1];
+                if (existingLabel) {
+                    nodeLabelMap.set(node.id, existingLabel);
+                }
+                return;
+            }
+            addedLabels.add(node.name);
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("class", "station-label");
+            text.textContent = node.name;
+            text.setAttribute("x", node.x + (node.lx || 12));
+            text.setAttribute("y", node.y + (node.ly || -10));
+            labelsGroup.appendChild(text);
+            node._labelElement = text;
+            nodeLabelMap.set(node.id, text);
+        });
+
+        nodes.forEach(node => {
+            if (!node._labelElement) {
+                node._labelElement = nodeLabelMap.get(node.id);
+            }
+        });
+
+        function updateLabels() {
+            const updated = new Set();
+            nodes.forEach(node => {
+                if (updated.has(node.name)) return;
+                updated.add(node.name);
+                const label = node._labelElement;
+                if (!label) return;
+                const matrix = sceneGroup.getCTM();
+                if (!matrix) return;
+                const point = svg.createSVGPoint();
+                point.x = node.x;
+                point.y = node.y;
+                const global = point.matrixTransform(matrix);
+                label.setAttribute("x", global.x + (node.lx || 12));
+                label.setAttribute("y", global.y + (node.ly || -10));
+            });
+        }
+
+        const tooltip = document.getElementById('tooltip');
+        function showTooltip(x, y, text) {
+            tooltip.textContent = text;
+            tooltip.style.left = (x - 40) + 'px';
+            tooltip.style.top = (y - 40) + 'px';
+            tooltip.style.display = 'block';
+            setTimeout(() => { tooltip.style.display = 'none'; }, 2000);
+        }
+
+        // ================== КАМЕРА ==================
+        let offsetX = 0, offsetY = 0, scale = 1;
+        function applyTransform() {
+            sceneGroup.setAttribute("transform", `translate(${offsetX},${offsetY}) scale(${scale})`);
+            updateLabels();
+        }
+        applyTransform();
+
+        document.getElementById('resetZoom').addEventListener('click', () => {
+            offsetX = 0;
+            offsetY = 0;
+            scale = 1;
+            applyTransform();
+        });
+        document.getElementById('resetRoute').addEventListener('click', () => {
+            resetHighlights();
+            startSelect.value = uniqueStations[0];
+            endSelect.value = uniqueStations[uniqueStations.length - 1];
+            document.getElementById('routeOutput').innerHTML = '';
+        });
+
+        let isPanning = false, panStartX, panStartY, startOffsetX, startOffsetY;
+        svg.addEventListener('mousedown', (e) => {
+            if (e.target === svg || !e.target.classList.contains('station-circle')) {
+                isPanning = true;
+                panStartX = e.clientX;
+                panStartY = e.clientY;
+                startOffsetX = offsetX;
+                startOffsetY = offsetY;
+                svg.style.cursor = 'grabbing';
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isPanning) return;
+            offsetX = startOffsetX + (e.clientX - panStartX);
+            offsetY = startOffsetY + (e.clientY - panStartY);
+            applyTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isPanning) {
+                isPanning = false;
+                svg.style.cursor = 'grab';
+            }
+        });
+
+        svg.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = svg.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const pointBefore = new DOMPoint((mouseX - offsetX) / scale, (mouseY - offsetY) / scale);
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            const newScale = Math.max(0.5, Math.min(3, scale * delta));
+            offsetX = mouseX - pointBefore.x * newScale;
+            offsetY = mouseY - pointBefore.y * newScale;
+            scale = newScale;
+            applyTransform();
+        });
+
+        // ================== ВЫБОР СТАНЦИИ ==================
+        const selectableStations = nodes.filter(n => n.id !== 'Khrushchevo').map(n => n.name);
+        const uniqueStations = [...new Set(selectableStations)].sort();
+        const startSelect = document.getElementById('startSelect');
+        const endSelect = document.getElementById('endSelect');
+        uniqueStations.forEach(name => {
+            const opt1 = document.createElement('option');
+            opt1.value = name;
+            opt1.textContent = name;
+            startSelect.appendChild(opt1);
+            const opt2 = document.createElement('option');
+            opt2.value = name;
+            opt2.textContent = name;
+            endSelect.appendChild(opt2);
+        });
+
+        let clickState = 0;
+        function onStationClick(nodeId) {
+            const stationName = nodeMap[nodeId].name;
+            if (clickState === 0) {
+                startSelect.value = stationName;
+                clickState = 1;
+                highlightSelection('start', nodeId);
+            } else {
+                endSelect.value = stationName;
+                clickState = 0;
+                highlightSelection('end', nodeId);
+                buildRoute();
+            }
+        }
+
+        function highlightSelection(type, nodeId) {
+            document.querySelectorAll('.station-circle').forEach(c => {
+                c.setAttribute('stroke', '#000000');
+                c.setAttribute('stroke-width', '2');
+            });
+            const circle = stationElementMap[nodeId];
+            if (circle) {
+                circle.setAttribute('stroke', type === 'start' ? '#4caf50' : '#f44336');
+                circle.setAttribute('stroke-width', '3');
+            }
+        }
+
+        // ================== ДЕЙКСТРА ==================
+        function buildGraph() {
+            const graph = {};
+            nodes.forEach(n => graph[n.id] = []);
+            allEdges.forEach(e => {
+                if (!graph[e.from]) graph[e.from] = [];
+                graph[e.from].push({ node: e.to, time: e.time, type: e.type, line: e.line });
+            });
+            return graph;
+        }
+
+        function dijkstra(graph, startIds, endIds) {
+            const dist = {};
+            const prev = {};
+            const visited = new Set();
+            const allNodeIds = Object.keys(graph);
+
+            allNodeIds.forEach(id => { dist[id] = Infinity; prev[id] = null; });
+            startIds.forEach(id => { if (graph[id]) dist[id] = 0; });
+
+            while (visited.size < allNodeIds.length) {
+                let minDist = Infinity, minNode = null;
+                for (const id of allNodeIds) {
+                    if (!visited.has(id) && dist[id] < minDist) {
+                        minDist = dist[id];
+                        minNode = id;
+                    }
+                }
+                if (minNode === null) break;
+                visited.add(minNode);
+                if (endIds.includes(minNode)) break;
+
+                for (const edge of (graph[minNode] || [])) {
+                    if (visited.has(edge.node)) continue;
+                    const newDist = dist[minNode] + edge.time;
+                    if (newDist < dist[edge.node]) {
+                        dist[edge.node] = newDist;
+                        prev[edge.node] = { from: minNode, edge: edge };
+                    }
+                }
+            }
+
+            let bestEnd = null, bestDist = Infinity;
+            endIds.forEach(id => { if (dist[id] < bestDist) { bestDist = dist[id]; bestEnd = id; } });
+            if (bestEnd === null || bestDist === Infinity) return null;
+
+            const path = [];
+            let cur = bestEnd;
+            while (cur && !startIds.includes(cur)) {
+                const step = prev[cur];
+                if (!step) return null;
+                path.unshift({ from: step.from, to: cur, edge: step.edge });
+                cur = step.from;
+            }
+            return { path, totalTime: bestDist };
+        }
+
+        // ================== ПОСТРОЕНИЕ МАРШРУТА С ЗАТЕМНЕНИЕМ ==================
+        function buildRoute() {
+            const startName = startSelect.value;
+            const endName = endSelect.value;
+            const outputDiv = document.getElementById('routeOutput');
+            resetHighlights();
+
+            if (!startName || !endName) return;
+            if (startName === endName) {
+                outputDiv.innerHTML = '<span style="color:#ff6b6b;">Вы уже на месте!</span>';
+                return;
+            }
+
+            const startIds = nodes.filter(n => n.name === startName).map(n => n.id);
+            const endIds = nodes.filter(n => n.name === endName).map(n => n.id);
+            const graph = buildGraph();
+            const result = dijkstra(graph, startIds, endIds);
+
+            if (!result) {
+                outputDiv.innerHTML = '<span style="color:#ff6b6b;">Маршрут не найден.</span>';
+                return;
+            }
+
+            const { path, totalTime } = result;
+            highlightPathOnMap(path);
+
+            let html = `<p><strong>🚩 ${startName} → ${endName}</strong></p>`;
+            html += `<p>⏱️ Общее время: <strong>${formatTime(totalTime)}</strong></p><ol>`;
+
+            const segments = [];
+            let currentMode = null;
+            let currentLine = null;
+            let stations = [];
+            let times = [];
+            let fromLines = [];
+            let toLines = [];
+
+            function pushSegment() {
+                if (stations.length === 0) return;
+                segments.push({
+                    mode: currentMode,
+                    line: currentLine,
+                    stations: [...stations],
+                    times: [...times],
+                    fromLines: [...fromLines],
+                    toLines: [...toLines]
+                });
+                stations = [];
+                times = [];
+                fromLines = [];
+                toLines = [];
+            }
+
+            path.forEach((step) => {
+                const fromNode = nodeMap[step.from];
+                const toNode = nodeMap[step.to];
+                const edge = step.edge;
+                const mode = edge.type;
+                const line = edge.line;
+
+                if (mode === 'metro') {
+                    if (currentMode !== 'metro' || currentLine !== line) {
+                        pushSegment();
+                        currentMode = 'metro';
+                        currentLine = line;
+                        stations.push(fromNode.name);
+                        fromLines.push(fromNode.line);
+                    }
+                    stations.push(toNode.name);
+                    times.push(edge.time);
+                    toLines.push(toNode.line);
+                } else {
+                    if (currentMode !== 'walk') {
+                        pushSegment();
+                        currentMode = 'walk';
+                        currentLine = null;
+                        stations.push(fromNode.name);
+                        fromLines.push(fromNode.line);
+                    }
+                    stations.push(toNode.name);
+                    times.push(edge.time);
+                    toLines.push(toNode.line);
+                }
+            });
+            pushSegment();
+
+            segments.forEach(seg => {
+                const totalSegmentTime = seg.times.reduce((a, b) => a + b, 0);
+                if (seg.mode === 'metro') {
+                    const color = lineColors[seg.line] || '#fff';
+                    html += `<li style="color:${color}">🚇 Линия ${seg.line}: ${seg.stations.join(' → ')} (${formatTime(totalSegmentTime)})</li>`;
+                } else {
+                    const allSameStation = seg.stations.every(s => s === seg.stations[0]);
+                    if (allSameStation && seg.stations.length === 2) {
+                        const station = seg.stations[0];
+                        const fromLine = seg.fromLines[0];
+                        const toLine = seg.toLines[seg.toLines.length - 1];
+                        const fromColor = lineColors[fromLine] || '#fff';
+                        const toColor = lineColors[toLine] || '#fff';
+                        html += `<li>🔄 Пересадка на ст. ${station}: <span style="color:${fromColor}">${fromLine} линия</span> → <span style="color:${toColor}">${toLine} линия</span> (${formatTime(totalSegmentTime)})</li>`;
+                    } else {
+                        html += `<li>🚶 Пешком: ${seg.stations.join(' → ')} (${formatTime(totalSegmentTime)})</li>`;
+                    }
+                }
+            });
+
+            html += '</ol>';
+            outputDiv.innerHTML = html;
+        }
+
+        function formatTime(seconds) {
+            const min = Math.floor(seconds / 60);
+            const sec = seconds % 60;
+            return min === 0 ? `${sec} сек` : `${min} мин ${sec} сек`;
+        }
+
+        function dimUnusedElements(usedPairs, usedNodes) {
+            metroGroup.querySelectorAll('line, circle').forEach(el => {
+                if (el.id === 'line6_ring') {
+                    el.setAttribute('opacity', '0.3');
+                    return;
+                }
+                const id = el.id;
+                if (id && (id.startsWith('metro_') || id.startsWith('walk_'))) {
+                    const pairId = id.replace(/^(metro_|walk_)/, '');
+                    el.setAttribute('opacity', usedPairs.has(pairId) ? '1' : '0.3');
+                }
+            });
+            walkGroup.querySelectorAll('line').forEach(el => {
+                const id = el.id;
+                if (id && id.startsWith('walk_')) {
+                    const pairId = id.replace('walk_', '');
+                    el.setAttribute('opacity', usedPairs.has(pairId) ? '1' : '0.3');
+                }
+            });
+            circlesGroup.querySelectorAll('circle.station-circle').forEach(circle => {
+                const nodeId = circle.getAttribute('data-node-id');
+                circle.setAttribute('opacity', nodeId && usedNodes.has(nodeId) ? '1' : '0.3');
+            });
+            const usedNames = new Set();
+            usedNodes.forEach(id => { const n = nodeMap[id]; if (n) usedNames.add(n.name); });
+            labelsGroup.querySelectorAll('text').forEach(label => {
+                const name = label.textContent;
+                label.setAttribute('opacity', usedNames.has(name) ? '1' : '0.3');
+            });
+        }
+
+        function undimAll() {
+            const allElements = [
+                ...metroGroup.querySelectorAll('line, circle'),
+                ...walkGroup.querySelectorAll('line'),
+                ...circlesGroup.querySelectorAll('circle.station-circle'),
+            ];
+            allElements.forEach(el => el.setAttribute('opacity', '1'));
+            labelsGroup.querySelectorAll('text').forEach(t => t.setAttribute('opacity', '1'));
+        }
+
+        function resetHighlights() {
+            undimAll();
+            while (highlightGroup.firstChild) highlightGroup.removeChild(highlightGroup.firstChild);
+            while (selectedWalkGroup.firstChild) selectedWalkGroup.removeChild(selectedWalkGroup.firstChild);
+            while (selectedLinesGroup.firstChild) selectedLinesGroup.removeChild(selectedLinesGroup.firstChild);
+            document.querySelectorAll('.station-circle').forEach(c => {
+                c.setAttribute('stroke', '#000000');
+                c.setAttribute('stroke-width', '2');
+            });
+        }
+
+        function highlightPathOnMap(path) {
+            const usedPairs = new Set();
+            const usedNodes = new Set();
+            path.forEach(step => {
+                const pairId = [step.from, step.to].sort().join('-');
+                usedPairs.add(pairId);
+                usedNodes.add(step.from);
+                usedNodes.add(step.to);
+            });
+
+            const drawnPairs = new Set();
+            path.forEach(step => {
+                const pairId = [step.from, step.to].sort().join('-');
+                if (drawnPairs.has(pairId)) return;
+                drawnPairs.add(pairId);
+                const fromNode = nodeMap[step.from];
+                const toNode = nodeMap[step.to];
+                if (!fromNode || !toNode) return;
+                const edgeType = step.edge.type;
+                const line = step.edge.line;
+
+                if (edgeType === 'metro') {
+                    createLine(highlightGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, '#ffffff', 8);
+                    createLine(selectedLinesGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, lineColors[line] || '#fff', 4);
+                } else {
+                    createLine(highlightGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, '#ffffff', 4);
+                    createLine(selectedWalkGroup, fromNode.x, fromNode.y, toNode.x, toNode.y, '#888888', 2, '6,4');
+                }
+            });
+
+            usedNodes.forEach(nodeId => {
+                const circle = stationElementMap[nodeId];
+                if (circle) {
+                    circle.setAttribute('stroke', '#ffffff');
+                    circle.setAttribute('stroke-width', '3');
+                }
+            });
+
+            dimUnusedElements(usedPairs, usedNodes);
+        }
+
+        if (uniqueStations.length >= 2) {
+            startSelect.value = uniqueStations[0];
+            endSelect.value = uniqueStations[uniqueStations.length - 1];
+        }
+        updateLabels();
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "Ущербинское Метро",
+  "short_name": "Метро",
+  "start_url": "metro.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#ad061a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
